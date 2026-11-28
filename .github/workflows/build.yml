@@ -1,0 +1,44 @@
+name: Build Android APK
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip project
+        run: unzip -q ./*.zip
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+      - name: Generate Android files
+        working-directory: nova_offline_connect
+        run: |
+          flutter create --platforms=android --org com.nova \
+            --project-name nova_offline_connect /tmp/nova_gen
+          cp -r /tmp/nova_gen/android ./android
+      - name: Install dependencies
+        working-directory: nova_offline_connect
+        run: flutter pub get
+      - name: Analyze
+        working-directory: nova_offline_connect
+        run: flutter analyze
+        continue-on-error: true
+      - name: Test
+        working-directory: nova_offline_connect
+        run: flutter test
+        continue-on-error: true
+      - name: Build debug APK
+        working-directory: nova_offline_connect
+        run: flutter build apk --debug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nova-debug-apk
+          path: nova_offline_connect/build/app/outputs/flutter-apk/app-debug.apk
