@@ -24,6 +24,24 @@ jobs:
           flutter create --platforms=android --org com.nova \
             --project-name nova_offline_connect /tmp/nova_gen
           cp -r /tmp/nova_gen/android ./android
+      - name: Add INTERNET permission (needed by release builds)
+        working-directory: nova_offline_connect
+        run: |
+          python3 - <<'PY'
+          import re
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'android.permission.INTERNET' not in s:
+              s = re.sub(r'(<manifest[^>]*>)', r'\1\n    <uses-permission android:name="android.permission.INTERNET"/>', s, count=1)
+              open(p, 'w').write(s)
+          PY
+          grep -n "INTERNET" android/app/src/main/AndroidManifest.xml
+      - name: Use fixed signing key (so updates install over older builds)
+        run: |
+          if [ -f nova_offline_connect/tool/debug.keystore ]; then
+            mkdir -p ~/.android
+            cp nova_offline_connect/tool/debug.keystore ~/.android/debug.keystore
+          fi
       - name: Install dependencies
         working-directory: nova_offline_connect
         run: flutter pub get
@@ -35,10 +53,10 @@ jobs:
         working-directory: nova_offline_connect
         run: flutter test
         continue-on-error: true
-      - name: Build debug APK
+      - name: Build release APK
         working-directory: nova_offline_connect
-        run: flutter build apk --debug
+        run: flutter build apk --release
       - uses: actions/upload-artifact@v4
         with:
-          name: nova-debug-apk
-          path: nova_offline_connect/build/app/outputs/flutter-apk/app-debug.apk
+          name: nova-release-apk
+          path: nova_offline_connect/build/app/outputs/flutter-apk/app-release.apk
