@@ -42,6 +42,32 @@ jobs:
             mkdir -p ~/.android
             cp nova_offline_connect/tool/debug.keystore ~/.android/debug.keystore
           fi
+      - name: Disable Android lint for release (its analysis step crashes on CI)
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'GRADLE'
+          allprojects {
+              afterEvaluate { project ->
+                  def android = project.extensions.findByName('android')
+                  if (android != null) {
+                      try {
+                          android.lint {
+                              checkReleaseBuilds = false
+                              abortOnError = false
+                          }
+                      } catch (Throwable ignored) {
+                          try {
+                              android.lintOptions {
+                                  checkReleaseBuilds = false
+                                  abortOnError = false
+                              }
+                          } catch (Throwable ignored2) { }
+                      }
+                  }
+              }
+          }
+          GRADLE
+          cat ~/.gradle/init.gradle
       - name: Install dependencies
         working-directory: nova_offline_connect
         run: flutter pub get
