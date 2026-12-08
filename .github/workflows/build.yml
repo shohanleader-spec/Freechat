@@ -52,6 +52,10 @@ jobs:
               open(p, 'w').write(s)
           PY
           grep -n "INTERNET" android/app/src/main/AndroidManifest.xml
+      - name: Project Android patches (permissions, minSdk) from the zip
+        working-directory: nova_offline_connect
+        run: |
+          if [ -f tool/android_patch.sh ]; then bash tool/android_patch.sh; fi
       - name: Use fixed signing key (so updates install over older builds)
         run: |
           if [ -f nova_offline_connect/tool/debug.keystore ]; then
