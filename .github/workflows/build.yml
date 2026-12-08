@@ -58,7 +58,7 @@ jobs:
             mkdir -p ~/.android
             cp nova_offline_connect/tool/debug.keystore ~/.android/debug.keystore
           fi
-      - name: Disable Android lint for release (its analysis step crashes on CI)
+      - name: Gradle tweaks - compileSdk 36 for every plugin, lint off
         run: |
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'GRADLE'
@@ -66,6 +66,11 @@ jobs:
               afterEvaluate { project ->
                   def android = project.extensions.findByName('android')
                   if (android != null) {
+                      try {
+                          android.compileSdk = 36
+                      } catch (Throwable ignored) {
+                          try { android.compileSdkVersion(36) } catch (Throwable ignored2) { }
+                      }
                       try {
                           android.lint {
                               checkReleaseBuilds = false
