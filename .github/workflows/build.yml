@@ -24,6 +24,22 @@ jobs:
           flutter create --platforms=android --org com.nova \
             --project-name nova_offline_connect /tmp/nova_gen
           cp -r /tmp/nova_gen/android ./android
+      - name: Raise compileSdk (new plugins need a newer Android SDK)
+        working-directory: nova_offline_connect
+        run: |
+          python3 - <<'PY'
+          import re, glob
+          for p in glob.glob('android/app/build.gradle*'):
+              s = open(p).read()
+              def fix(m):
+                  val = m.group(3)
+                  if val.isdigit() and int(val) >= 36:
+                      return m.group(0)
+                  return m.group(1) + m.group(2) + '36'
+              s2 = re.sub(r'(compileSdk(?:Version)?)(\s*=?\s*)([^\n]+)', fix, s, count=1)
+              open(p, 'w').write(s2)
+          PY
+          grep -n "compileSdk" android/app/build.gradle*
       - name: Add INTERNET permission (needed by release builds)
         working-directory: nova_offline_connect
         run: |
